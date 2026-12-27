@@ -1,6 +1,7 @@
 package ch.reinhard.cashcontrol.modules.finanzen.application.service;
 
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeVorschlagBo;
+import ch.reinhard.cashcontrol.modules.finanzen.application.domain.ImportResultatBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.fileimport.AusgabeVorschlagQuellePort;
 import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.fileimport.ImportDokument;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class AusgabeVorschlagServiceTest {
+class AusgabeVorschlagImportServiceTest {
 
     private static ImportDokument dokument(String dateiname) {
         return new ImportDokument(dateiname, "hash-" + dateiname, new AusgabeVorschlagBo().setDateiname(dateiname));
@@ -21,46 +22,65 @@ class AusgabeVorschlagServiceTest {
     @Test
     void gespeicherteDokumente_werdenAlsVerarbeitetMarkiert() {
         var quelle = new FakeQuelle(List.of(dokument("a.json"), dokument("b.json")));
-        var service = new AusgabeVorschlagService(quelle, new AusgabeVorschlagDateiImport());
+        var service = new AusgabeVorschlagImportService(quelle, new ImportDokumentVerarbeiter());
 
-        service.importAusgabeVorschlag();
+        var resultat = service.importieren();
 
         assertThat(quelle.verarbeitet).containsExactly("a.json", "b.json");
+        assertThat(resultat).isEqualTo(new ImportResultatBo(2, 0, 0));
     }
 
     @Test
     void fehlerBeimSpeichern_dateiBleibtLiegenUndAndereLaufenWeiter() {
         var quelle = new FakeQuelle(List.of(dokument("kaputt.json"), dokument("ok.json")));
-        var dateiImport = new AusgabeVorschlagDateiImport() {
+        var verarbeiter = new ImportDokumentVerarbeiter() {
             @Override
-            public boolean importiere(ImportDokument dokument) {
+            public boolean verarbeite(ImportDokument dokument) {
                 if (dokument.dateiname().equals("kaputt.json")) {
                     throw new IllegalStateException("DB nicht erreichbar");
                 }
                 return true;
             }
         };
-        var service = new AusgabeVorschlagService(quelle, dateiImport);
+        var service = new AusgabeVorschlagImportService(quelle, verarbeiter);
 
-        service.importAusgabeVorschlag();
+        var resultat = service.importieren();
 
         assertThat(quelle.verarbeitet).containsExactly("ok.json");
+        assertThat(resultat).isEqualTo(new ImportResultatBo(1, 0, 1));
+    }
+
+    @Test
+    void bereitsImportierteDatei_zaehltAlsUebersprungenUndWirdVerschoben() {
+        var quelle = new FakeQuelle(List.of(dokument("a.json")));
+        var verarbeiter = new ImportDokumentVerarbeiter() {
+            @Override
+            public boolean verarbeite(ImportDokument dokument) {
+                return false;
+            }
+        };
+        var service = new AusgabeVorschlagImportService(quelle, verarbeiter);
+
+        var resultat = service.importieren();
+
+        assertThat(quelle.verarbeitet).containsExactly("a.json");
+        assertThat(resultat).isEqualTo(new ImportResultatBo(0, 1, 0));
     }
 
     @Test
     void zweiterImportWaehrendLaufendemImport_wirftImportLaeuftBereitsException() {
         var quelle = new FakeQuelle(List.of(dokument("a.json")));
-        var service = new AusgabeVorschlagService(quelle, new AusgabeVorschlagDateiImport());
+        var service = new AusgabeVorschlagImportService(quelle, new ImportDokumentVerarbeiter());
         List<Throwable> fehler = new ArrayList<>();
         quelle.beimLesen = q -> {
             try {
-                service.importAusgabeVorschlag();
+                service.importieren();
             } catch (ImportLaeuftBereitsException e) {
                 fehler.add(e);
             }
         };
 
-        service.importAusgabeVorschlag();
+        service.importieren();
 
         assertThat(fehler).hasSize(1);
     }
@@ -68,10 +88,10 @@ class AusgabeVorschlagServiceTest {
     @Test
     void nachAbgeschlossenemImport_istNeuerImportMoeglich() {
         var quelle = new FakeQuelle(List.of());
-        var service = new AusgabeVorschlagService(quelle, new AusgabeVorschlagDateiImport());
+        var service = new AusgabeVorschlagImportService(quelle, new ImportDokumentVerarbeiter());
 
-        service.importAusgabeVorschlag();
-        service.importAusgabeVorschlag();
+        service.importieren();
+        service.importieren();
     }
 
     @Test
@@ -80,11 +100,11 @@ class AusgabeVorschlagServiceTest {
         quelle.beimLesen = q -> {
             throw new IllegalStateException("Quelle kaputt");
         };
-        var service = new AusgabeVorschlagService(quelle, new AusgabeVorschlagDateiImport());
+        var service = new AusgabeVorschlagImportService(quelle, new ImportDokumentVerarbeiter());
 
-        assertThatThrownBy(service::importAusgabeVorschlag).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(service::importieren).isInstanceOf(IllegalStateException.class);
         quelle.beimLesen = q -> { };
-        service.importAusgabeVorschlag();
+        service.importieren();
     }
 
     private static final class FakeQuelle implements AusgabeVorschlagQuellePort {

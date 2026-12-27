@@ -837,8 +837,12 @@ paths:
       operationId: importAusgabeVorschlag
       summary: Importiert Ausgaben-Vorschläge aus Json-Dateien
       responses:
-        '204':
+        '200':
           description: Import durchgeführt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResultatDto'
         '409':
           description: Ein Import läuft bereits
 components:
@@ -852,6 +856,25 @@ components:
           type: string
       required:
         - version
+
+    ImportResultatDto:
+      title: ImportResultat
+      type: object
+      description: Ergebnis eines Imports von Ausgaben-Vorschlägen
+      properties:
+        importiert:
+          type: integer
+          description: Anzahl neu gespeicherter Vorschläge
+        uebersprungen:
+          type: integer
+          description: Anzahl bereits früher importierter Dateien
+        fehlerhaft:
+          type: integer
+          description: Anzahl Dateien, die nicht gespeichert werden konnten
+      required:
+        - importiert
+        - uebersprungen
+        - fehlerhaft
 
     AusgabeDto:
       title: Ausgabe

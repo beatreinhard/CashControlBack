@@ -1,18 +1,19 @@
 package ch.reinhard.cashcontrol.modules.finanzen.adapter.out.fileimport;
 
-import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeKategorieBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeVorschlagStatusBo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AusgabeVorschlagJsonImportAdapterTest {
 
@@ -21,6 +22,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
               "datum": "2026-10-26",
               "empfaenger": "SERAFE AG",
               "kategorie": "KOMMUNIKATION_MEDIEN",
+              "zahlender": "Hans",
               "text": "Radio- und Fernsehabgabe",
               "betrag": 321.60
             }
@@ -49,7 +51,11 @@ class AusgabeVorschlagJsonImportAdapterTest {
         var vorschlag = dokument.vorschlag();
         assertThat(vorschlag.getDatum()).isEqualTo(LocalDate.of(2026, 10, 26));
         assertThat(vorschlag.getEmpfaenger()).isEqualTo("SERAFE AG");
-        assertThat(vorschlag.getKategorie()).isEqualTo(AusgabeKategorieBo.KOMMUNIKATION_MEDIEN);
+        assertThat(vorschlag.getKategorieFreitext()).isEqualTo("KOMMUNIKATION_MEDIEN");
+        assertThat(vorschlag.getZahlenderFreitext()).isEqualTo("Hans");
+        // Die Zuordnung ist Fachlogik und passiert nicht im Adapter
+        assertThat(vorschlag.getKategorie()).isNull();
+        assertThat(vorschlag.getZahlender()).isNull();
         assertThat(vorschlag.getBetrag()).isEqualByComparingTo(new BigDecimal("321.60"));
         assertThat(vorschlag.getStatus()).isEqualTo(AusgabeVorschlagStatusBo.OFFEN);
         assertThat(vorschlag.getContentHash()).isEqualTo(dokument.hash());
@@ -89,11 +95,24 @@ class AusgabeVorschlagJsonImportAdapterTest {
     }
 
     @Test
-    void unbekannteKategorie_wirdNachFehlerVerschoben() throws Exception {
-        Files.writeString(verzeichnis.resolve("kategorie.json"), GUELTIG.replace("KOMMUNIKATION_MEDIEN", "GIBTS_NICHT"));
+    void unbekannteKategorie_wirdAlsFreitextGeliefert() throws Exception {
+        Files.writeString(verzeichnis.resolve("kategorie.json"), GUELTIG.replace("KOMMUNIKATION_MEDIEN", "Radio/TV"));
 
-        assertThat(adapter.findeNeueDokumente()).isEmpty();
-        assertThat(verzeichnis.resolve("fehler/kategorie.json")).exists();
+        var dokumente = adapter.findeNeueDokumente();
+
+        assertThat(dokumente).hasSize(1);
+        assertThat(dokumente.getFirst().vorschlag().getKategorieFreitext()).isEqualTo("Radio/TV");
+        assertThat(verzeichnis.resolve("fehler")).doesNotExist();
+    }
+
+    @Test
+    void fehlendesVerzeichnis_wirftException() {
+        var ohneVerzeichnis = new AusgabeVorschlagJsonImportAdapter(
+                verzeichnis.resolve("gibts-nicht"), JsonMapper.builder().build());
+
+        assertThatThrownBy(ohneVerzeichnis::findeNeueDokumente)
+                .isInstanceOf(UncheckedIOException.class)
+                .hasMessageContaining("gibts-nicht");
     }
 
     @Test

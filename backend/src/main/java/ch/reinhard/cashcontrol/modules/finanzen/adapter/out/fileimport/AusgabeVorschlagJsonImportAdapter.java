@@ -12,11 +12,11 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -59,8 +59,7 @@ public class AusgabeVorschlagJsonImportAdapter implements AusgabeVorschlagQuelle
         try {
             dateien = findeJsonDateien();
         } catch (IOException e) {
-            log.error("Import-Verzeichnis {} kann nicht gelesen werden", verzeichnis, e);
-            return List.of();
+            throw new UncheckedIOException("Import-Verzeichnis " + verzeichnis + " kann nicht gelesen werden", e);
         }
         log.info("Import Ausgabe-Vorschläge: {} Datei(en) in {}", dateien.size(), verzeichnis);
 
@@ -122,13 +121,14 @@ public class AusgabeVorschlagJsonImportAdapter implements AusgabeVorschlagQuelle
         return new AusgabeVorschlagBo()
                 .setDatum(dto.datum())
                 .setEmpfaenger(dto.empfaenger())
-                .setKategorie(dto.kategorie())
+                .setKategorieFreitext(dto.kategorie())
+                .setZahlenderFreitext(dto.zahlender())
                 .setText(dto.text())
                 .setBetrag(dto.betrag())
                 .setStatus(AusgabeVorschlagStatusBo.OFFEN)
                 .setContentHash(hash)
                 .setDateiname(dateiname)
-                .setImportiertAm(LocalDate.now());
+                .setImportiertAm(LocalDateTime.now());
     }
 
     private void verschiebe(Path datei, String ordner) {

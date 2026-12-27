@@ -6,5 +6,4 @@ import java.util.List;
 
 public interface AusgabeVorschlagServicePort {
     List<AusgabeVorschlagBo> getAllAusgabeVorschlag();
-    void importAusgabeVorschlag();
 }

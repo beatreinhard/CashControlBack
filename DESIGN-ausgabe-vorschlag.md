@@ -326,20 +326,3 @@ Ein neuer Bereich `domains/ausgabe-vorschlag/` nach dem bestehenden Muster:
 4. **Modulgrenze:** Der Import bleibt im Modul `finanzen`.
 5. **Umfang der Regeln:** Eine Regel vergleicht nur den Freitext desselben Feldes. Vom Empfänger wird nicht auf die Kategorie geschlossen (z.B. «Migros» → `HAUSHALT`).
 6. **Pflege der Regeln:** Vorerst direkt in der Datenbank, ohne Maske im UI.
-
-## 11. Im Code noch anzugleichen
-
-Der bestehende Code weicht in diesen Punkten vom Design ab:
-
-| Stelle | Heute | Soll |
-|---|---|---|
-| `AusgabeVorschlagService` | enthält den Import-Ablauf | Import nach `AusgabeVorschlagImportService` mit `AusgabeVorschlagImportPort` verschieben |
-| `AusgabeVorschlagDateiImport` | Methode `importiere()` | umbenennen in `ImportDokumentVerarbeiter`, Methode `verarbeite()` |
-| `AusgabeVorschlagJsonDto` | `kategorie` als Enum, kein `zahlender` | beide als `String` (Freitext) |
-| `AusgabeVorschlagJsonImportAdapter` | unbekannte Kategorie → `fehler/` | Freitext übernehmen, Test `unbekannteKategorie_wirdNachFehlerVerschoben` anpassen |
-| `AusgabeVorschlagJsonImportAdapter` | fehlendes Verzeichnis wird nur geloggt | Exception |
-| `AusgabeVorschlagBo` | ohne `id`, `zahlender` und Freitext-Felder | ergänzen, `zahlender` auch in `toAusgabeBo()` |
-| `AusgabeVorschlagBo` | `importiertAm` als `LocalDate` | `LocalDateTime` |
-| `AusgabeVorschlagBo` | `genehmigtAm` | `bearbeitetAm` (`LocalDateTime`) |
-| `AusgabeVorschlagController` | injiziert die Service-Klasse | In-Ports injizieren |
-| `POST /ausgabevorschlag/import` | 204 ohne Inhalt | 200 mit Import-Resultat |
