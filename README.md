@@ -108,7 +108,9 @@ Die App liest JSON-Dateien aus dem Ordner `IMPORT_VERZEICHNIS` und legt sie als 
 
 - Der Import läuft alle 15 Minuten. Dateien, die in der letzten Minute geändert wurden, kommen erst beim nächsten Lauf dran. *Jetzt einlesen* im UI liest alle sofort ein.
 - Eingelesene Dateien verschiebt die App nach `verarbeitet/`, ungültige nach `fehler/`. Gelöscht wird nichts.
-- Das Format der Dateien steht in `DESIGN-ausgabe-vorschlag.md` im Kapitel *JSON-Format*.
+- Das Format der Dateien steht in [DESIGN-ausgabe-vorschlag.md](DESIGN-ausgabe-vorschlag.md) im Kapitel *JSON-Format*.
+
+Die JSON-Dateien erstellt ein KI-Agent wie Claude oder ChatGPT aus den Belegen (PDF oder Bild). Der Prompt dafür steht in [PROMPT-ausgabe-vorschlag.md](PROMPT-ausgabe-vorschlag.md): den ganzen Inhalt der Datei als Projekt-Anweisung hinterlegen, die Belege hochladen und die erzeugten Dateien in den Import-Ordner legen.
 
 #### Erreichbarkeit
 

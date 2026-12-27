@@ -100,7 +100,7 @@ Eine Datei enthält genau **ein JSON-Objekt**, kein Array:
 }
 ```
 
-Diese Regeln gehören in den Prompt der Agenten:
+Der vollständige Prompt für die Agenten steht in [PROMPT-ausgabe-vorschlag.md](PROMPT-ausgabe-vorschlag.md). Ändern sich das Format oder die Kategorien in `AusgabeKategorieBo`, muss er nachgeführt werden. Die wichtigsten Regeln:
 
 - Pro Ausgabe eine eigene Datei mit der Endung `.json`, Zeichensatz UTF-8, ohne Text um das JSON herum.
 - **Was nicht eindeutig aus dem Beleg hervorgeht, weglassen und nicht raten.** Alle Felder dürfen fehlen, der Benutzer ergänzt sie im UI.
