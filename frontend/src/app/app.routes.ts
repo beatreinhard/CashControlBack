@@ -7,6 +7,7 @@ export const routes: Routes = [
   },
   { path: 'person', loadChildren: () => import('./domains/person/person.routes').then(m => m.PERSON_ROUTES) },
   { path: 'ausgabe', loadChildren: () => import('./domains/ausgabe/ausgabe.routes').then(m => m.AUSGABE_ROUTES) },
+  { path: 'ausgabe-vorschlag', loadChildren: () => import('./domains/ausgabe-vorschlag/ausgabe-vorschlag.routes').then(m => m.AUSGABE_VORSCHLAG_ROUTES) },
   { path: 'vergabung', loadChildren: () => import('./domains/vergabung/vergabung.routes').then(m => m.VERGABUNG_ROUTES) },
   { path: 'schuld', loadChildren: () => import('./domains/schuld/schuld.routes').then(m => m.SCHULD_ROUTES) },
   { path: 'kosten', loadChildren: () => import('./domains/kosten/kosten.routes').then(m => m.KOSTEN_ROUTES) },

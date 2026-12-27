@@ -1,0 +1,6 @@
+/* Übriges Styling: src/styles/components.css */
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.datei { font-size: 0.75rem; }
+.warnung { color: #7a4d00; background: #fff3d6; }
+.aktionen { display: inline-flex; gap: 4px; }
+td.mat-column-empfaenger { padding-top: 8px; padding-bottom: 8px; }

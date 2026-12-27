@@ -1,4 +1,5 @@
 import {TestBed} from '@angular/core/testing';
+import {provideRouter} from '@angular/router';
 import {provideNoopAnimations} from '@angular/platform-browser/animations';
 import {of} from 'rxjs';
 
@@ -12,7 +13,7 @@ describe('VergabungComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [VergabungComponent],
-      providers: [provideNoopAnimations(), { provide: VergabungControllerApi, useValue: api }]
+      providers: [provideRouter([]), provideNoopAnimations(), { provide: VergabungControllerApi, useValue: api }]
     }).compileComponents();
 
     const fixture = TestBed.createComponent(VergabungComponent);

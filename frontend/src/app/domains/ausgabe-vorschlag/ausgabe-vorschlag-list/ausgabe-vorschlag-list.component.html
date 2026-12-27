@@ -1,0 +1,110 @@
+<div class="table-wrap">
+  <table mat-table [dataSource]="dataSource" matSort>
+
+    <!-- Datum -->
+    <ng-container matColumnDef="datum">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Datum</th>
+      <td mat-cell *matCellDef="let v">
+        @if (v.datum) {
+          <div class="cc-cell-row">
+            <span class="cc-date" [attr.aria-label]="v.datum | date:'dd.MM.yyyy'">
+              <span class="d">{{ v.datum | date:'dd' }}</span>
+              <span class="m">{{ v.datum | date:'MMM' }}</span>
+            </span>
+            <span class="muted">{{ v.datum | date:'EEE, yyyy' }}</span>
+          </div>
+        } @else {
+          <span class="muted">–</span>
+        }
+      </td>
+    </ng-container>
+
+    <!-- Empfänger, Herkunft und Hinweise -->
+    <ng-container matColumnDef="empfaenger">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Empfänger</th>
+      <td mat-cell *matCellDef="let v">
+        <div class="cc-strong">{{ v.empfaenger || '–' }}</div>
+        <div class="muted datei">{{ v.dateiname }}</div>
+        @if (!kannGenehmigen(v) || v.moeglichesDuplikat) {
+          <div class="tags">
+            @if (!v.vollstaendig) {
+              <span class="cc-tag warnung">Unvollständig</span>
+            } @else if (!kannGenehmigen(v)) {
+              <span class="cc-tag warnung">Betrag prüfen</span>
+            }
+            @if (v.moeglichesDuplikat) {
+              <span class="cc-tag warnung">Möglicherweise schon erfasst</span>
+            }
+          </div>
+        }
+      </td>
+    </ng-container>
+
+    <!-- Zahlender -->
+    <ng-container matColumnDef="zahlender">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Zahlender</th>
+      <td mat-cell *matCellDef="let v" class="muted">{{ personName(v.zahlender) || '–' }}</td>
+    </ng-container>
+
+    <!-- Kategorie -->
+    <ng-container matColumnDef="kategorie">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Kategorie</th>
+      <td mat-cell *matCellDef="let v">
+        @if (meta(v.kategorie); as m) {
+          <span class="cc-cat" [style.--cat]="m.color" [style.--cat-bg]="m.color + '1c'"><mat-icon>{{ m.icon }}</mat-icon>{{ m.label }}</span>
+        } @else {
+          <span class="muted">–</span>
+        }
+      </td>
+    </ng-container>
+
+    <!-- Betrag -->
+    <ng-container matColumnDef="betrag">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="right">Betrag</th>
+      <td mat-cell *matCellDef="let v" class="right">
+        @if (v.betrag !== undefined && v.betrag !== null) {
+          <span class="cc-amount num"><span class="cur">CHF</span>{{ v.betrag | number:'1.2-2' }}</span>
+        } @else {
+          <span class="muted">–</span>
+        }
+      </td>
+    </ng-container>
+
+    <!-- Aktionen: Klick und Tasten dürfen nicht zusätzlich die Zeile öffnen -->
+    <ng-container matColumnDef="aktionen">
+      <th mat-header-cell *matHeaderCellDef class="right">Aktionen</th>
+      <td mat-cell *matCellDef="let v" class="right"
+          (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <span class="aktionen">
+          <button mat-button class="cc-danger" type="button" [disabled]="disabled()"
+                  (click)="ablehnen.emit(v)">Ablehnen</button>
+          <button mat-stroked-button type="button" [disabled]="disabled() || !kannGenehmigen(v)"
+                  (click)="genehmigen.emit(v)">Genehmigen</button>
+        </span>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr
+      mat-row
+      class="clickable-row"
+      *matRowDef="let row; columns: displayedColumns;"
+      tabindex="0"
+      [attr.aria-label]="'Vorschlag ' + (row.empfaenger || row.dateiname) + ' bearbeiten'"
+      (click)="selectRow(row)"
+      (keydown.enter)="selectRow(row)"
+      (keydown.space)="$event.preventDefault(); selectRow(row)">
+    </tr>
+
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+        <div class="state"><mat-icon>inbox</mat-icon>Keine offenen Vorschläge</div>
+      </td>
+    </tr>
+
+  </table>
+
+  <div class="cc-panel-foot">
+    <mat-paginator [pageSize]="10" [pageSizeOptions]="[5,10,25,50]" showFirstLastButtons></mat-paginator>
+  </div>
+</div>

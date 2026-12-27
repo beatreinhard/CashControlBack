@@ -1,0 +1,35 @@
+<app-page-header title="Ausgabe-Vorschläge" subtitle="Importierte Belege prüfen, ergänzen und verbuchen">
+  <button mat-flat-button type="button" [disabled]="isImporting()" (click)="importieren()">
+    <mat-icon>file_download</mat-icon>
+    Jetzt einlesen
+  </button>
+</app-page-header>
+
+<div class="cc-content">
+  <section class="cc-panel">
+    <div class="cc-panel-head">
+      <h2>Offene Vorschläge</h2>
+      @if (!loading() && !error()) {
+        <span class="cc-count">{{ vorschlaege().length }}</span>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        Daten werden geladen …
+      </div>
+    } @else if (error()) {
+      <div class="state"><mat-icon>error_outline</mat-icon><p class="error">{{ error() }}</p></div>
+    } @else {
+      <app-ausgabe-vorschlag-list
+        [items]="vorschlaege()"
+        [personen]="personen()"
+        [disabled]="isSaving()"
+        (vorschlagSelected)="bearbeiten($event)"
+        (genehmigen)="genehmigen($event)"
+        (ablehnen)="ablehnen($event)">
+      </app-ausgabe-vorschlag-list>
+    }
+  </section>
+</div>
