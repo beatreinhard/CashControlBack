@@ -1,5 +1,6 @@
 package ch.reinhard.cashcontrol.modules.finanzen.adapter.out.fileimport;
 
+import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeKategorieBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeVorschlagStatusBo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,8 +54,8 @@ class AusgabeVorschlagJsonImportAdapterTest {
         assertThat(vorschlag.getEmpfaenger()).isEqualTo("SERAFE AG");
         assertThat(vorschlag.getKategorieFreitext()).isEqualTo("KOMMUNIKATION_MEDIEN");
         assertThat(vorschlag.getZahlenderFreitext()).isEqualTo("Hans");
-        // Die Zuordnung ist Fachlogik und passiert nicht im Adapter
-        assertThat(vorschlag.getKategorie()).isNull();
+        assertThat(vorschlag.getKategorie()).isEqualTo(AusgabeKategorieBo.KOMMUNIKATION_MEDIEN);
+        // Die Person wählt der Benutzer im UI
         assertThat(vorschlag.getZahlender()).isNull();
         assertThat(vorschlag.getBetrag()).isEqualByComparingTo(new BigDecimal("321.60"));
         assertThat(vorschlag.getStatus()).isEqualTo(AusgabeVorschlagStatusBo.OFFEN);
@@ -95,12 +96,13 @@ class AusgabeVorschlagJsonImportAdapterTest {
     }
 
     @Test
-    void unbekannteKategorie_wirdAlsFreitextGeliefert() throws Exception {
+    void unbekannteKategorie_bleibtLeerUndWirdAlsFreitextGeliefert() throws Exception {
         Files.writeString(verzeichnis.resolve("kategorie.json"), GUELTIG.replace("KOMMUNIKATION_MEDIEN", "Radio/TV"));
 
         var dokumente = adapter.findeNeueDokumente();
 
         assertThat(dokumente).hasSize(1);
+        assertThat(dokumente.getFirst().vorschlag().getKategorie()).isNull();
         assertThat(dokumente.getFirst().vorschlag().getKategorieFreitext()).isEqualTo("Radio/TV");
         assertThat(verzeichnis.resolve("fehler")).doesNotExist();
     }

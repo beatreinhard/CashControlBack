@@ -1,5 +1,6 @@
 package ch.reinhard.cashcontrol.modules.finanzen.adapter.out.fileimport;
 
+import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeKategorieBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeVorschlagBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeVorschlagStatusBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.fileimport.AusgabeVorschlagQuellePort;
@@ -19,10 +20,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Stream;
 
 /**
@@ -121,14 +119,26 @@ public class AusgabeVorschlagJsonImportAdapter implements AusgabeVorschlagQuelle
         return new AusgabeVorschlagBo()
                 .setDatum(dto.datum())
                 .setEmpfaenger(dto.empfaenger())
+                .setKategorie(toKategorie(dto.kategorie()))
                 .setKategorieFreitext(dto.kategorie())
-                .setZahlenderFreitext(dto.zahlender())
+                .setZahlenderFreitext(dto.zahlender()) // die Person wählt der Benutzer im UI
                 .setText(dto.text())
                 .setBetrag(dto.betrag())
                 .setStatus(AusgabeVorschlagStatusBo.OFFEN)
                 .setContentHash(hash)
                 .setDateiname(dateiname)
                 .setImportiertAm(LocalDateTime.now());
+    }
+
+    /** Ein unbekannter Code ist kein Fehler: Die Kategorie bleibt leer und wird im UI ergänzt. */
+    private static AusgabeKategorieBo toKategorie(String code) {
+        if (code == null) {
+            return null;
+        }
+        return Arrays.stream(AusgabeKategorieBo.values())
+                .filter(kategorie -> kategorie.name().equalsIgnoreCase(code.strip()))
+                .findFirst()
+                .orElse(null);
     }
 
     private void verschiebe(Path datei, String ordner) {

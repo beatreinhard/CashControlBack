@@ -22,7 +22,7 @@ class AusgabeVorschlagImportServiceTest {
     @Test
     void gespeicherteDokumente_werdenAlsVerarbeitetMarkiert() {
         var quelle = new FakeQuelle(List.of(dokument("a.json"), dokument("b.json")));
-        var service = new AusgabeVorschlagImportService(quelle, new ImportDokumentVerarbeiter());
+        var service = new AusgabeVorschlagImportService(quelle, new SpeichertImmer());
 
         var resultat = service.importieren();
 
@@ -33,7 +33,7 @@ class AusgabeVorschlagImportServiceTest {
     @Test
     void fehlerBeimSpeichern_dateiBleibtLiegenUndAndereLaufenWeiter() {
         var quelle = new FakeQuelle(List.of(dokument("kaputt.json"), dokument("ok.json")));
-        var verarbeiter = new ImportDokumentVerarbeiter() {
+        var verarbeiter = new ImportDokumentVerarbeiter(null) {
             @Override
             public boolean verarbeite(ImportDokument dokument) {
                 if (dokument.dateiname().equals("kaputt.json")) {
@@ -53,7 +53,7 @@ class AusgabeVorschlagImportServiceTest {
     @Test
     void bereitsImportierteDatei_zaehltAlsUebersprungenUndWirdVerschoben() {
         var quelle = new FakeQuelle(List.of(dokument("a.json")));
-        var verarbeiter = new ImportDokumentVerarbeiter() {
+        var verarbeiter = new ImportDokumentVerarbeiter(null) {
             @Override
             public boolean verarbeite(ImportDokument dokument) {
                 return false;
@@ -70,7 +70,7 @@ class AusgabeVorschlagImportServiceTest {
     @Test
     void zweiterImportWaehrendLaufendemImport_wirftImportLaeuftBereitsException() {
         var quelle = new FakeQuelle(List.of(dokument("a.json")));
-        var service = new AusgabeVorschlagImportService(quelle, new ImportDokumentVerarbeiter());
+        var service = new AusgabeVorschlagImportService(quelle, new SpeichertImmer());
         List<Throwable> fehler = new ArrayList<>();
         quelle.beimLesen = q -> {
             try {
@@ -88,7 +88,7 @@ class AusgabeVorschlagImportServiceTest {
     @Test
     void nachAbgeschlossenemImport_istNeuerImportMoeglich() {
         var quelle = new FakeQuelle(List.of());
-        var service = new AusgabeVorschlagImportService(quelle, new ImportDokumentVerarbeiter());
+        var service = new AusgabeVorschlagImportService(quelle, new SpeichertImmer());
 
         service.importieren();
         service.importieren();
@@ -100,11 +100,22 @@ class AusgabeVorschlagImportServiceTest {
         quelle.beimLesen = q -> {
             throw new IllegalStateException("Quelle kaputt");
         };
-        var service = new AusgabeVorschlagImportService(quelle, new ImportDokumentVerarbeiter());
+        var service = new AusgabeVorschlagImportService(quelle, new SpeichertImmer());
 
         assertThatThrownBy(service::importieren).isInstanceOf(IllegalStateException.class);
         quelle.beimLesen = q -> { };
         service.importieren();
+    }
+
+    private static final class SpeichertImmer extends ImportDokumentVerarbeiter {
+        SpeichertImmer() {
+            super(null);
+        }
+
+        @Override
+        public boolean verarbeite(ImportDokument dokument) {
+            return true;
+        }
     }
 
     private static final class FakeQuelle implements AusgabeVorschlagQuellePort {
