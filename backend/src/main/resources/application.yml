@@ -30,4 +30,7 @@ logging:
 
 cashcontrol:
   import:
+    aktiv: true                 # automatischer Import, der manuelle funktioniert immer
+    cron: "0 */15 * * * *"      # alle 15 Minuten
+    mindestalter: 1m            # neuere Dateien werden vielleicht noch geschrieben
     verzeichnis: /import

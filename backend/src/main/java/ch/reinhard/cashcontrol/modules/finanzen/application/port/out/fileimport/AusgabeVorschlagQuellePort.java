@@ -1,5 +1,6 @@
 package ch.reinhard.cashcontrol.modules.finanzen.application.port.out.fileimport;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -12,8 +13,10 @@ public interface AusgabeVorschlagQuellePort {
      * Liefert alle neuen, gültigen Dokumente. Ungültige Dokumente legt die Quelle selbst ab
      * (z.B. nach {@code fehler/}) und liefert sie nicht zurück.
      * Ist die Quelle selbst nicht lesbar, wirft die Methode eine Exception.
+     *
+     * @param mindestalter jünger geänderte Dokumente werden übergangen und bleiben liegen
      */
-    List<ImportDokument> findeNeueDokumente();
+    List<ImportDokument> findeNeueDokumente(Duration mindestalter);
 
     /**
      * Markiert ein Dokument als verarbeitet (z.B. Verschieben nach {@code verarbeitet/}).

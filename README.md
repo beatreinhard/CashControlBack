@@ -69,7 +69,7 @@ Der Betrieb liegt im Verzeichnis `betrieb/`. Dieses Verzeichnis lässt sich an e
 | `CashControl stoppen.command` | Stoppt App und Datenbank, die Daten bleiben erhalten |
 | `CashControl Backup.command` | Schreibt ein Backup der Datenbank nach `backups/` |
 | `docker-compose.yml` | Definiert App und Betriebs-Datenbank |
-| `.env` | Passwort der Datenbank und Compose-Projektname, liegt nicht im Git |
+| `.env` | Passwort der Datenbank, Import-Ordner und Compose-Projektname, liegt nicht im Git |
 | `_gemeinsam.zsh` | Hilfsfunktionen der Scripts |
 
 Die `.command`-Dateien werden im Finder per Doppelklick gestartet.
@@ -77,7 +77,7 @@ Die `.command`-Dateien werden im Finder per Doppelklick gestartet.
 #### Einrichten
 
 1. Jar und Image bauen, siehe [Build](#build). Das Image liegt danach in Docker, nicht im Verzeichnis `betrieb/`.
-2. Im Verzeichnis `betrieb/` die Datei `.env` anlegen und das Passwort setzen:
+2. Im Verzeichnis `betrieb/` die Datei `.env` anlegen, darin das Passwort und mit `IMPORT_VERZEICHNIS` den [Import-Ordner](#import-von-ausgabe-vorschlägen) setzen. Der Ordner muss existieren:
 
    ```bash
    cp .env.example .env
@@ -96,11 +96,19 @@ sh backend/mvnw clean install
 docker build -t cashcontrol .
 ```
 
-Ändert sich `betrieb/docker-compose.yml` oder ein Script im Repo, muss die Datei von Hand an den Einsatzort kopiert werden.
+Ändert sich `betrieb/docker-compose.yml` oder ein Script im Repo, muss die Datei von Hand an den Einsatzort kopiert werden. Kommen neue Variablen in `.env.example` dazu, müssen sie auch in der bestehenden `.env` ergänzt werden.
 
 Die Datenbank-Migrationen laufen beim Start der App automatisch mit Flyway.
 
 Die App zeigt oben rechts die Version aus der `pom.xml`. Der Maven-Build schreibt sie ins Jar. Beim Start aus der IDE ohne vorherigen Maven-Build steht dort `unbekannt`.
+
+#### Import von Ausgabe-Vorschlägen
+
+Die App liest JSON-Dateien aus dem Ordner `IMPORT_VERZEICHNIS` und legt sie als Vorschläge ab. Geprüft und verbucht werden sie im UI unter *Ausgabe-Vorschläge*.
+
+- Der Import läuft alle 15 Minuten. Dateien, die in der letzten Minute geändert wurden, kommen erst beim nächsten Lauf dran. *Jetzt einlesen* im UI liest alle sofort ein.
+- Eingelesene Dateien verschiebt die App nach `verarbeitet/`, ungültige nach `fehler/`. Gelöscht wird nichts.
+- Das Format der Dateien steht in `DESIGN-ausgabe-vorschlag.md` im Kapitel *JSON-Format*.
 
 #### Erreichbarkeit
 
@@ -177,3 +185,12 @@ Ohne das Profil `local` braucht die App die DB-Zugangsdaten als Umgebungsvariabl
 | `SPRING_DATASOURCE_PASSWORD` | Passwort des DB-Benutzers, in Docker aus `betrieb/.env` |
 
 In `betrieb/docker-compose.yml` sind diese Variablen für den Service `app` bereits gesetzt.
+
+Der Import wird unter `cashcontrol.import` konfiguriert:
+
+| Schlüssel | Standard | Zweck |
+|---|---|---|
+| `aktiv` | `true`, lokal `false` | Automatischer Import, der manuelle funktioniert immer |
+| `cron` | `0 */15 * * * *` | Zeitplan |
+| `mindestalter` | `1m` | So lange muss eine Datei für den automatischen Import unverändert sein |
+| `verzeichnis` | `/import` | Import-Ordner, lokal ein Ordner auf dem Mac |

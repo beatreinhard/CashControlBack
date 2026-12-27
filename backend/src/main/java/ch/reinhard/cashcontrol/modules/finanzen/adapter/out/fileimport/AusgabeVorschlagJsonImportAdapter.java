@@ -18,6 +18,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -52,7 +54,7 @@ public class AusgabeVorschlagJsonImportAdapter implements AusgabeVorschlagQuelle
     }
 
     @Override
-    public List<ImportDokument> findeNeueDokumente() {
+    public List<ImportDokument> findeNeueDokumente(Duration mindestalter) {
         List<Path> dateien;
         try {
             dateien = findeJsonDateien();
@@ -63,6 +65,10 @@ public class AusgabeVorschlagJsonImportAdapter implements AusgabeVorschlagQuelle
 
         List<ImportDokument> dokumente = new ArrayList<>();
         for (Path datei : dateien) {
+            if (istZuNeu(datei, mindestalter)) {
+                log.info("Datei {} wurde eben erst geändert und bleibt bis zum nächsten Lauf liegen", datei.getFileName());
+                continue;
+            }
             lese(datei).ifPresent(dokumente::add);
         }
         return dokumente;
@@ -83,6 +89,18 @@ public class AusgabeVorschlagJsonImportAdapter implements AusgabeVorschlagQuelle
                     .filter(p -> p.getFileName().toString().toLowerCase().endsWith(".json"))
                     .sorted()
                     .toList();
+        }
+    }
+
+    private static boolean istZuNeu(Path datei, Duration mindestalter) {
+        if (mindestalter.isZero()) {
+            return false;
+        }
+        try {
+            return Files.getLastModifiedTime(datei).toInstant().isAfter(Instant.now().minus(mindestalter));
+        } catch (IOException e) {
+            log.warn("Änderungszeit von {} kann nicht gelesen werden", datei.getFileName(), e);
+            return true;
         }
     }
 

@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.List;
 
 import static ch.reinhard.cashcontrol.core.service.EnumMapper.convert;
@@ -58,6 +59,7 @@ public class AusgabeVorschlagController implements AusgabeVorschlagControllerApi
 
     @Override
     public ResponseEntity<ImportResultatDto> importAusgabeVorschlag() {
-        return ResponseEntity.ok(toImportResultatDto(importPort.importieren()));
+        // Der Benutzer löst den Import bewusst aus, darum auch ganz neue Dateien einlesen
+        return ResponseEntity.ok(toImportResultatDto(importPort.importieren(Duration.ZERO)));
     }
 }

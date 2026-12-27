@@ -46,7 +46,7 @@ modules/finanzen/
 │   │   ├── AusgabeVorschlagStatusBo.java    // OFFEN, GENEHMIGT, ABGELEHNT
 │   │   └── ImportResultatBo.java            // importiert, uebersprungen, fehlerhaft
 │   ├── port/in/
-│   │   ├── AusgabeVorschlagImportPort.java  // ImportResultatBo importieren()
+│   │   ├── AusgabeVorschlagImportPort.java  // ImportResultatBo importieren(mindestalter)
 │   │   └── AusgabeVorschlagServicePort.java // lesen, korrigieren, genehmigen, ablehnen
 │   ├── port/out/
 │   │   ├── fileimport/AusgabeVorschlagQuellePort.java + ImportDokument.java (record)
@@ -69,7 +69,7 @@ modules/finanzen/
 ```java
 // port/out: abstrakte Quelle, kein File/Path in der Signatur
 public interface AusgabeVorschlagQuellePort {
-    List<ImportDokument> findeNeueDokumente();          // nur gültige Dokumente
+    List<ImportDokument> findeNeueDokumente(Duration mindestalter); // nur gültige Dokumente
     void markiereVerarbeitet(ImportDokument dokument);  // → Ordner verarbeitet/
 }
 
@@ -123,7 +123,7 @@ Diese Regeln gehören in den Prompt der Agenten:
 
 ### Import (Scheduler oder manuell)
 
-1. `@Scheduled(cron = "${cashcontrol.import.cron}")` ruft `importPort.importieren()` auf. Läuft bereits ein Import, gibt es eine `ImportLaeuftBereitsException`. Der Scheduler loggt sie nur, der REST-Aufruf antwortet mit 409.
+1. `@Scheduled(cron = "${cashcontrol.import.cron}")` ruft `importPort.importieren(mindestalter)` auf. Läuft bereits ein Import, gibt es eine `ImportLaeuftBereitsException`. Der Scheduler loggt sie nur, der REST-Aufruf antwortet mit 409.
 2. Der Service holt die Dokumente aus der Quelle. Dateien mit ungültigem JSON oder falschem Aufbau (Array, ungültiges Datum, ungültiger Betrag) hat der Adapter bereits mit Log-Eintrag nach `fehler/` verschoben. Pro Dokument:
    - Ist `contentHash` schon in der DB, wird das Dokument nur noch als verarbeitet markiert (keine Duplikate, siehe Kapitel 4).
    - Sonst wird der Vorschlag mit Status `OFFEN` gespeichert, und zwar **in einer eigenen Transaktion pro Datei**. Eine fehlerhafte Datei blockiert so die anderen nicht.
@@ -211,7 +211,7 @@ Abgelehnte Vorschläge bleiben in der Tabelle. Wird dieselbe Datei nochmals geli
 - **Nur inhaltsgleiche Dateien werden erkannt.** Wird eine Datei neu erzeugt und hat dabei andere Formatierung, Reihenfolge oder einen Zeitstempel im Inhalt, ergibt das einen neuen Hash und damit einen neuen Import. Der Hash schützt gegen *technische* Wiederholungen, nicht gegen *fachliche* Duplikate.
 - **Agenten liefern selten zweimal dasselbe JSON.** Wird dasselbe PDF nochmals analysiert, unterscheidet sich meist etwas, z.B. der Text. Der Hash erkennt das nicht, und es entsteht ein zweiter Vorschlag. Darum gehört die folgende Warnung in die erste Version.
 - **Fachliche Duplikate** (gleiche Ausgabe in zwei verschiedenen Dateien) lassen sich über einen zweiten Schlüssel aus `datum`, `betrag` und `empfaenger` finden. Dieser Schlüssel soll aber **nur eine Warnung im UI** auslösen («möglicherweise schon erfasst»), keine Sperre. Zwei identische Einkäufe am selben Tag sind durchaus möglich. Verglichen wird mit bestehenden Ausgaben und mit anderen offenen Vorschlägen.
-- **Halb geschriebene Dateien:** Schreibt der Lieferant noch an der Datei, während der Scheduler läuft, entstehen ein falscher Hash und ungültiges JSON. Die Datei landet dann in `fehler/`. Abhilfe: Der Lieferant schreibt zuerst `*.tmp` und benennt die Datei danach in `*.json` um. Der Adapter liest nur `*.json`. Alternativ liest der Adapter nur Dateien, die seit mindestens einer Minute nicht mehr geändert wurden.
+- **Halb geschriebene Dateien:** Schreibt der Lieferant noch an der Datei, während der Scheduler läuft, entstehen ein falscher Hash und ungültiges JSON. Die Datei landet dann in `fehler/`. Darum liest der Scheduler nur Dateien, die seit mindestens einer Minute nicht mehr geändert wurden (`mindestalter`). Der manuelle Import liest alle sofort ein.
 
 ## 5. Datenbank (neue Migration `V002__create_ausgabe_vorschlag.sql`)
 
@@ -257,14 +257,19 @@ cashcontrol:
     aktiv: true
     verzeichnis: /import
     cron: "0 */15 * * * *"
+    mindestalter: 1m
 ```
 
-- Eine `SchedulingConfig` mit `@EnableScheduling` und `@ConditionalOnProperty("cashcontrol.import.aktiv")` gehört nach `config/`. In Tests lässt sich der Import so abschalten.
+- Eine `SchedulingConfig` mit `@EnableScheduling` und `@ConditionalOnProperty("cashcontrol.import.aktiv")` gehört nach `config/`. In Tests und mit dem Profil `local` ist der automatische Import so abgeschaltet. Lokal, damit die Entwicklung dem Betrieb keine Dateien wegnimmt.
 - In `application-local.yml` zeigt `verzeichnis` auf einen Ordner auf dem Mac.
 - In `betrieb/docker-compose.yml` kommt beim Service `app` ein Bind-Mount dazu:
   ```yaml
   volumes:
-    - ${IMPORT_VERZEICHNIS:?In .env setzen}:/import
+    - type: bind
+      source: ${IMPORT_VERZEICHNIS:?In .env setzen}
+      target: /import
+      bind:
+        create_host_path: false   # fehlender Ordner = Fehler beim Start
   ```
   und `IMPORT_VERZEICHNIS` in `.env.example`. Im Container sind darunter `verarbeitet/` und `fehler/` nötig. Der Adapter legt sie bei Bedarf an.
 - Es läuft nur eine App-Instanz. Gegen parallele Läufe (Scheduler und manueller Import) reicht darum ein `AtomicBoolean` im Import-Service, eine verteilte Sperre wie ShedLock braucht es nicht.

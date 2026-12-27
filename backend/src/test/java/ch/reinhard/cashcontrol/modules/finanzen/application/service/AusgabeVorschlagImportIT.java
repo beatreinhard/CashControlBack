@@ -19,6 +19,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -64,7 +65,7 @@ class AusgabeVorschlagImportIT {
     void datei_wirdGespeichertUndVerschoben() throws Exception {
         Files.writeString(verzeichnis.resolve("serafe.json"), SERAFE);
 
-        assertThat(importPort.importieren()).isEqualTo(new ImportResultatBo(1, 0, 0));
+        assertThat(importPort.importieren(Duration.ZERO)).isEqualTo(new ImportResultatBo(1, 0, 0));
 
         var vorschlaege = servicePort.getAll(AusgabeVorschlagStatusBo.OFFEN);
         assertThat(vorschlaege).hasSize(1);
@@ -85,10 +86,10 @@ class AusgabeVorschlagImportIT {
     void gleicherInhalt_wirdNurEinmalGespeichert() throws Exception {
         Files.writeString(verzeichnis.resolve("a.json"), SERAFE);
         Files.writeString(verzeichnis.resolve("b.json"), SERAFE);
-        assertThat(importPort.importieren()).isEqualTo(new ImportResultatBo(1, 1, 0));
+        assertThat(importPort.importieren(Duration.ZERO)).isEqualTo(new ImportResultatBo(1, 1, 0));
 
         Files.writeString(verzeichnis.resolve("c.json"), SERAFE);
-        assertThat(importPort.importieren()).isEqualTo(new ImportResultatBo(0, 1, 0));
+        assertThat(importPort.importieren(Duration.ZERO)).isEqualTo(new ImportResultatBo(0, 1, 0));
 
         assertThat(servicePort.getAll(AusgabeVorschlagStatusBo.OFFEN)).hasSize(1);
     }
@@ -97,7 +98,7 @@ class AusgabeVorschlagImportIT {
     void unvollstaendigerVorschlag_wirdGespeichert() throws Exception {
         Files.writeString(verzeichnis.resolve("leer.json"), "{ \"kategorie\": \"Unbekannt\" }");
 
-        assertThat(importPort.importieren()).isEqualTo(new ImportResultatBo(1, 0, 0));
+        assertThat(importPort.importieren(Duration.ZERO)).isEqualTo(new ImportResultatBo(1, 0, 0));
 
         var vorschlag = servicePort.getAll(AusgabeVorschlagStatusBo.OFFEN).getFirst();
         assertThat(vorschlag.getKategorie()).isNull();

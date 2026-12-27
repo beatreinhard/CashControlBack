@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
@@ -25,7 +26,7 @@ public class AusgabeVorschlagImportService implements AusgabeVorschlagImportPort
      * @throws ImportLaeuftBereitsException wenn bereits ein Import läuft
      */
     @Override
-    public ImportResultatBo importieren() {
+    public ImportResultatBo importieren(Duration mindestalter) {
         if (!importLaeuft.compareAndSet(false, true)) {
             throw new ImportLaeuftBereitsException();
         }
@@ -33,7 +34,7 @@ public class AusgabeVorschlagImportService implements AusgabeVorschlagImportPort
             int importiert = 0;
             int uebersprungen = 0;
             int fehlerhaft = 0;
-            for (var dokument : quellePort.findeNeueDokumente()) {
+            for (var dokument : quellePort.findeNeueDokumente(mindestalter)) {
                 try {
                     boolean neu = verarbeiter.verarbeite(dokument); // Commit ist hier bereits erfolgt
                     quellePort.markiereVerarbeitet(dokument);

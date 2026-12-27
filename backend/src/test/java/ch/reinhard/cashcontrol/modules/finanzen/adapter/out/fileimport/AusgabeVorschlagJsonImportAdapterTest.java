@@ -2,6 +2,7 @@ package ch.reinhard.cashcontrol.modules.finanzen.adapter.out.fileimport;
 
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeKategorieBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeVorschlagStatusBo;
+import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.fileimport.ImportDokument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -11,6 +12,9 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,7 +47,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
     void gueltigeDatei_wirdAlsDokumentGeliefertUndBleibtLiegen() throws Exception {
         Files.writeString(verzeichnis.resolve("serafe.json"), GUELTIG);
 
-        var dokumente = adapter.findeNeueDokumente();
+        var dokumente = adapter.findeNeueDokumente(Duration.ZERO);
 
         assertThat(dokumente).hasSize(1);
         var dokument = dokumente.getFirst();
@@ -68,7 +72,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
     @Test
     void markiereVerarbeitet_verschiebtNachVerarbeitet() throws Exception {
         Files.writeString(verzeichnis.resolve("serafe.json"), GUELTIG);
-        var dokument = adapter.findeNeueDokumente().getFirst();
+        var dokument = adapter.findeNeueDokumente(Duration.ZERO).getFirst();
 
         adapter.markiereVerarbeitet(dokument);
 
@@ -81,7 +85,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
         Files.writeString(verzeichnis.resolve("a.json"), GUELTIG);
         Files.writeString(verzeichnis.resolve("b.json"), GUELTIG);
 
-        var dokumente = adapter.findeNeueDokumente();
+        var dokumente = adapter.findeNeueDokumente(Duration.ZERO);
 
         assertThat(dokumente).hasSize(2);
         assertThat(dokumente.get(0).hash()).isEqualTo(dokumente.get(1).hash());
@@ -91,7 +95,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
     void ungueltigesJson_wirdNachFehlerVerschoben() throws Exception {
         Files.writeString(verzeichnis.resolve("kaputt.json"), "{ \"datum\": ");
 
-        assertThat(adapter.findeNeueDokumente()).isEmpty();
+        assertThat(adapter.findeNeueDokumente(Duration.ZERO)).isEmpty();
         assertThat(verzeichnis.resolve("fehler/kaputt.json")).exists();
     }
 
@@ -99,7 +103,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
     void unbekannteKategorie_bleibtLeerUndWirdAlsFreitextGeliefert() throws Exception {
         Files.writeString(verzeichnis.resolve("kategorie.json"), GUELTIG.replace("KOMMUNIKATION_MEDIEN", "Radio/TV"));
 
-        var dokumente = adapter.findeNeueDokumente();
+        var dokumente = adapter.findeNeueDokumente(Duration.ZERO);
 
         assertThat(dokumente).hasSize(1);
         assertThat(dokumente.getFirst().vorschlag().getKategorie()).isNull();
@@ -112,7 +116,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
         var ohneVerzeichnis = new AusgabeVorschlagJsonImportAdapter(
                 verzeichnis.resolve("gibts-nicht"), JsonMapper.builder().build());
 
-        assertThatThrownBy(ohneVerzeichnis::findeNeueDokumente)
+        assertThatThrownBy(() -> ohneVerzeichnis.findeNeueDokumente(Duration.ZERO))
                 .isInstanceOf(UncheckedIOException.class)
                 .hasMessageContaining("gibts-nicht");
     }
@@ -121,7 +125,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
     void array_wirdNachFehlerVerschoben() throws Exception {
         Files.writeString(verzeichnis.resolve("liste.json"), "[" + GUELTIG + "]");
 
-        assertThat(adapter.findeNeueDokumente()).isEmpty();
+        assertThat(adapter.findeNeueDokumente(Duration.ZERO)).isEmpty();
         assertThat(verzeichnis.resolve("fehler/liste.json")).exists();
     }
 
@@ -129,7 +133,7 @@ class AusgabeVorschlagJsonImportAdapterTest {
     void andereDateien_werdenIgnoriert() throws Exception {
         Files.writeString(verzeichnis.resolve("rechnung.pdf"), "pdf");
 
-        assertThat(adapter.findeNeueDokumente()).isEmpty();
+        assertThat(adapter.findeNeueDokumente(Duration.ZERO)).isEmpty();
         assertThat(verzeichnis.resolve("rechnung.pdf")).exists();
     }
 
@@ -139,11 +143,24 @@ class AusgabeVorschlagJsonImportAdapterTest {
         Files.writeString(verzeichnis.resolve("verarbeitet/serafe.json"), "alt");
         Files.writeString(verzeichnis.resolve("serafe.json"), GUELTIG);
 
-        adapter.markiereVerarbeitet(adapter.findeNeueDokumente().getFirst());
+        adapter.markiereVerarbeitet(adapter.findeNeueDokumente(Duration.ZERO).getFirst());
 
         assertThat(Files.readString(verzeichnis.resolve("verarbeitet/serafe.json"))).isEqualTo("alt");
         try (var dateien = Files.list(verzeichnis.resolve("verarbeitet"))) {
             assertThat(dateien.count()).isEqualTo(2);
         }
+    }
+
+    @Test
+    void ebenGeaenderteDatei_bleibtMitMindestalterLiegen() throws Exception {
+        var neu = Files.writeString(verzeichnis.resolve("neu.json"), "{ \"datum\": ");
+        var alt = Files.writeString(verzeichnis.resolve("alt.json"), GUELTIG);
+        Files.setLastModifiedTime(alt, FileTime.from(Instant.now().minus(Duration.ofMinutes(2))));
+
+        var dokumente = adapter.findeNeueDokumente(Duration.ofMinutes(1));
+
+        assertThat(dokumente).extracting(ImportDokument::dateiname).containsExactly("alt.json");
+        assertThat(neu).exists();
+        assertThat(verzeichnis.resolve("fehler")).doesNotExist();
     }
 }

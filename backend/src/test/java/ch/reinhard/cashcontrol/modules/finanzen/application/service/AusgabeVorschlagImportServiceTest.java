@@ -6,6 +6,7 @@ import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.fileimport.
 import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.fileimport.ImportDokument;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -24,7 +25,7 @@ class AusgabeVorschlagImportServiceTest {
         var quelle = new FakeQuelle(List.of(dokument("a.json"), dokument("b.json")));
         var service = new AusgabeVorschlagImportService(quelle, new SpeichertImmer());
 
-        var resultat = service.importieren();
+        var resultat = service.importieren(Duration.ZERO);
 
         assertThat(quelle.verarbeitet).containsExactly("a.json", "b.json");
         assertThat(resultat).isEqualTo(new ImportResultatBo(2, 0, 0));
@@ -44,7 +45,7 @@ class AusgabeVorschlagImportServiceTest {
         };
         var service = new AusgabeVorschlagImportService(quelle, verarbeiter);
 
-        var resultat = service.importieren();
+        var resultat = service.importieren(Duration.ZERO);
 
         assertThat(quelle.verarbeitet).containsExactly("ok.json");
         assertThat(resultat).isEqualTo(new ImportResultatBo(1, 0, 1));
@@ -61,7 +62,7 @@ class AusgabeVorschlagImportServiceTest {
         };
         var service = new AusgabeVorschlagImportService(quelle, verarbeiter);
 
-        var resultat = service.importieren();
+        var resultat = service.importieren(Duration.ZERO);
 
         assertThat(quelle.verarbeitet).containsExactly("a.json");
         assertThat(resultat).isEqualTo(new ImportResultatBo(0, 1, 0));
@@ -74,13 +75,13 @@ class AusgabeVorschlagImportServiceTest {
         List<Throwable> fehler = new ArrayList<>();
         quelle.beimLesen = q -> {
             try {
-                service.importieren();
+                service.importieren(Duration.ZERO);
             } catch (ImportLaeuftBereitsException e) {
                 fehler.add(e);
             }
         };
 
-        service.importieren();
+        service.importieren(Duration.ZERO);
 
         assertThat(fehler).hasSize(1);
     }
@@ -90,8 +91,8 @@ class AusgabeVorschlagImportServiceTest {
         var quelle = new FakeQuelle(List.of());
         var service = new AusgabeVorschlagImportService(quelle, new SpeichertImmer());
 
-        service.importieren();
-        service.importieren();
+        service.importieren(Duration.ZERO);
+        service.importieren(Duration.ZERO);
     }
 
     @Test
@@ -102,9 +103,9 @@ class AusgabeVorschlagImportServiceTest {
         };
         var service = new AusgabeVorschlagImportService(quelle, new SpeichertImmer());
 
-        assertThatThrownBy(service::importieren).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.importieren(Duration.ZERO)).isInstanceOf(IllegalStateException.class);
         quelle.beimLesen = q -> { };
-        service.importieren();
+        service.importieren(Duration.ZERO);
     }
 
     private static final class SpeichertImmer extends ImportDokumentVerarbeiter {
@@ -128,7 +129,7 @@ class AusgabeVorschlagImportServiceTest {
         }
 
         @Override
-        public List<ImportDokument> findeNeueDokumente() {
+        public List<ImportDokument> findeNeueDokumente(Duration mindestalter) {
             beimLesen.accept(this);
             return dokumente;
         }

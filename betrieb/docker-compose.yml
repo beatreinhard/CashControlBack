@@ -31,6 +31,13 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-betrieb:5432/cashcontrol
       - SPRING_DATASOURCE_USERNAME=cashcontrol
       - SPRING_DATASOURCE_PASSWORD=${BETRIEB_DB_PASSWORD:?In .env setzen, siehe .env.example}
+    # Import-Ordner fuer die JSON-Dateien. Fehlt er, startet die App nicht (statt einen leeren anzulegen).
+    volumes:
+      - type: bind
+        source: ${IMPORT_VERZEICHNIS:?In .env setzen, siehe .env.example}
+        target: /import
+        bind:
+          create_host_path: false
     depends_on:
       postgres-betrieb:
         condition: service_healthy

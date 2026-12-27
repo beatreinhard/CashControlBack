@@ -14,6 +14,7 @@ spring:
 
 cashcontrol:
   import:
+    aktiv: false    # lokal nur manuell, damit die Entwicklung dem Betrieb keine Dateien wegnimmt
     verzeichnis: /Users/beatreinhard/Documents/_Claude/CashControl/import
 
 logging:
