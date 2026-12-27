@@ -1,5 +1,7 @@
 package ch.reinhard.cashcontrol.core.exception;
 
+import ch.reinhard.cashcontrol.modules.finanzen.application.domain.VorschlagNichtOffenException;
+import ch.reinhard.cashcontrol.modules.finanzen.application.domain.VorschlagUnvollstaendigException;
 import ch.reinhard.cashcontrol.modules.finanzen.application.service.ImportLaeuftBereitsException;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -13,6 +15,16 @@ public class DefaultExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<Object> handleEntityNotFoundException(EntityNotFoundException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(VorschlagNichtOffenException.class)
+    public ResponseEntity<Object> handleVorschlagNichtOffenException(VorschlagNichtOffenException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(VorschlagUnvollstaendigException.class)
+    public ResponseEntity<Object> handleVorschlagUnvollstaendigException(VorschlagUnvollstaendigException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     @ExceptionHandler(ImportLaeuftBereitsException.class)

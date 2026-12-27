@@ -35,16 +35,58 @@ public class AusgabeVorschlagBo {
     private LocalDateTime bearbeitetAm; // Zeitpunkt der letzten Korrektur, Genehmigung oder Ablehnung
 
 
-    public void genehmigen() {
-        // TODO Implement the logic to approve the Vorschlag
+    private boolean moeglichesDuplikat; // wird beim Lesen berechnet, nicht gespeichert
+
+    /** Übernimmt die fachlichen Felder. Leere Felder sind erlaubt, der Vorschlag bleibt dann unvollständig. */
+    public void korrigieren(AusgabeVorschlagBo korrektur) {
+        pruefeOffen();
+        this.datum = korrektur.datum;
+        this.zahlender = korrektur.zahlender;
+        this.empfaenger = korrektur.empfaenger;
+        this.kategorie = korrektur.kategorie;
+        this.text = korrektur.text;
+        this.betrag = korrektur.betrag;
+        this.bearbeitetAm = LocalDateTime.now();
+    }
+
+    public void genehmigen(String ausgabeId) {
+        pruefeGenehmigbar();
+        this.ausgabeId = ausgabeId;
+        this.status = AusgabeVorschlagStatusBo.GENEHMIGT;
+        this.bearbeitetAm = LocalDateTime.now();
     }
 
     public void ablehnen() {
-        // TODO Implement the logic to reject the Vorschlag
+        pruefeOffen();
+        this.status = AusgabeVorschlagStatusBo.ABGELEHNT;
+        this.bearbeitetAm = LocalDateTime.now();
     }
 
+    /**
+     * @throws VorschlagNichtOffenException     wenn der Vorschlag bereits genehmigt oder abgelehnt ist
+     * @throws VorschlagUnvollstaendigException wenn Pflichtfelder fehlen
+     */
+    public void pruefeGenehmigbar() {
+        pruefeOffen();
+        pruefeVollstaendig();
+    }
+
+    /** Ein leerer Text ist wie bei der manuellen Erfassung erlaubt, ein fehlender ({@code null}) nicht. */
     public boolean isVollstaendig() {
-        return datum != null && text != null && kategorie != null && empfaenger != null && betrag != null;
+        return datum != null && text != null && kategorie != null
+                && empfaenger != null && !empfaenger.isBlank() && betrag != null;
+    }
+
+    private void pruefeOffen() {
+        if (status != AusgabeVorschlagStatusBo.OFFEN) {
+            throw new VorschlagNichtOffenException(status);
+        }
+    }
+
+    private void pruefeVollstaendig() {
+        if (!isVollstaendig()) {
+            throw new VorschlagUnvollstaendigException();
+        }
     }
 
     public AusgabeBo toAusgabeBo() {

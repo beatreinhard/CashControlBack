@@ -831,6 +831,114 @@ paths:
               schema:
                 $ref: '#/components/schemas/VersionDto'
 
+  /api/v1/ausgabevorschlag:
+    get:
+      tags: [AusgabeVorschlagController]
+      operationId: getAllAusgabeVorschlag
+      summary: Ausgaben-Vorschläge mit einem Status, älteste zuerst
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/AusgabeVorschlagStatusDto'
+            default: OFFEN
+      responses:
+        '200':
+          description: Vorschläge gefunden
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AusgabeVorschlagDto'
+
+  /api/v1/ausgabevorschlag/{id}:
+    get:
+      tags: [AusgabeVorschlagController]
+      operationId: getAusgabeVorschlagById
+      summary: Ausgaben-Vorschlag finden mit ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Vorschlag gefunden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AusgabeVorschlagDto'
+        '404':
+          description: Vorschlag nicht gefunden
+    put:
+      tags: [AusgabeVorschlagController]
+      operationId: updateAusgabeVorschlag
+      summary: Offenen Ausgaben-Vorschlag korrigieren
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AusgabeVorschlagKorrekturDto'
+      responses:
+        '204':
+          description: Vorschlag korrigiert (kein Response-Body)
+        '404':
+          description: Vorschlag nicht gefunden
+        '409':
+          description: Vorschlag ist nicht mehr offen
+
+  /api/v1/ausgabevorschlag/{id}/genehmigen:
+    post:
+      tags: [AusgabeVorschlagController]
+      operationId: genehmigenAusgabeVorschlag
+      summary: Vorschlag genehmigen und als Ausgabe verbuchen
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Ausgabe verbucht (ID im Response-Body)
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: ID der neu erstellten Ausgabe
+        '404':
+          description: Vorschlag nicht gefunden
+        '409':
+          description: Vorschlag ist nicht mehr offen
+        '422':
+          description: Vorschlag ist unvollständig
+
+  /api/v1/ausgabevorschlag/{id}/ablehnen:
+    post:
+      tags: [AusgabeVorschlagController]
+      operationId: ablehnenAusgabeVorschlag
+      summary: Vorschlag ablehnen
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: Vorschlag abgelehnt (kein Response-Body)
+        '404':
+          description: Vorschlag nicht gefunden
+        '409':
+          description: Vorschlag ist nicht mehr offen
+
   /api/v1/ausgabevorschlag/import:
     post:
       tags: [AusgabeVorschlagController]
@@ -856,6 +964,98 @@ components:
           type: string
       required:
         - version
+
+    AusgabeVorschlagStatusDto:
+      type: string
+      description: Status eines Ausgaben-Vorschlags
+      enum:
+        - OFFEN
+        - GENEHMIGT
+        - ABGELEHNT
+
+    AusgabeVorschlagKorrekturDto:
+      title: AusgabeVorschlagKorrektur
+      type: object
+      description: Korrigierbare Felder. Ersetzt alle bisherigen Werte, fehlende Felder werden geleert.
+      properties:
+        datum:
+          type: string
+          format: date
+          description: Buchungs-/Belegdatum
+        zahlender:
+          type: string
+          description: Id zur Person (Fremdschlüssel)
+        empfaenger:
+          type: string
+          maxLength: 255
+        kategorie:
+          $ref: '#/components/schemas/AusgabeKategorieDto'
+        text:
+          type: string
+          maxLength: 255
+        betrag:
+          type: number
+          description: Betrag (positiv für Ausgaben)
+
+    AusgabeVorschlagDto:
+      title: AusgabeVorschlag
+      type: object
+      description: Importierter Vorschlag für eine Ausgabe. Die fachlichen Felder können fehlen.
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/AusgabeVorschlagStatusDto'
+        datum:
+          type: string
+          format: date
+          description: Buchungs-/Belegdatum
+        zahlender:
+          type: string
+          description: Id zur Person (Fremdschlüssel)
+        empfaenger:
+          type: string
+          maxLength: 255
+        kategorie:
+          $ref: '#/components/schemas/AusgabeKategorieDto'
+        text:
+          type: string
+          maxLength: 255
+        betrag:
+          type: number
+          description: Betrag (positiv für Ausgaben)
+        kategorieFreitext:
+          type: string
+          description: Kategorie, wie sie in der Datei stand (Hinweis für den Benutzer)
+        zahlenderFreitext:
+          type: string
+          description: Zahlender, wie er in der Datei stand (Hinweis für den Benutzer)
+        dateiname:
+          type: string
+          description: Name der importierten Datei
+        importiertAm:
+          type: string
+          format: date-time
+        bearbeitetAm:
+          type: string
+          format: date-time
+          description: Zeitpunkt der letzten Korrektur, Genehmigung oder Ablehnung
+        ausgabeId:
+          type: string
+          description: ID der verbuchten Ausgabe (nur bei GENEHMIGT)
+        vollstaendig:
+          type: boolean
+          description: Alle Pflichtfelder für die Genehmigung sind vorhanden
+        moeglichesDuplikat:
+          type: boolean
+          description: Es gibt eine Ausgabe oder einen anderen offenen Vorschlag mit gleichem Datum, Betrag und Empfänger
+      required:
+        - id
+        - status
+        - dateiname
+        - importiertAm
+        - vollstaendig
+        - moeglichesDuplikat
 
     ImportResultatDto:
       title: ImportResultat

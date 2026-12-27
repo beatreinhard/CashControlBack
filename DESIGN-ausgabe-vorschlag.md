@@ -116,7 +116,7 @@ Diese Regeln gehören in den Prompt der Agenten:
 
 - Korrigieren, `genehmigen(ausgabeId)` und `ablehnen()` sind nur im Status `OFFEN` erlaubt, sonst gibt es eine Exception.
 - `isVollstaendig()` prüft die Pflichtfelder einer Ausgabe: `datum`, `betrag`, `empfaenger`, `kategorie` und `text`. `zahlender` ist wie bei `ausgabe` optional.
-- `pruefeVollstaendig()` wirft eine Exception, wenn `isVollstaendig()` `false` liefert. Die REST-API antwortet dann mit 422.
+- `pruefeGenehmigbar()` wirft eine Exception, wenn der Vorschlag nicht mehr offen (409) oder unvollständig (422) ist.
 - `toAusgabeBo()` erzeugt die definitive Ausgabe, inklusive `zahlender`.
 
 ## 3. Ablauf
@@ -147,16 +147,16 @@ Alles, was fehlt oder falsch ist, wird im UI erfasst oder korrigiert.
 ```java
 @Transactional
 public String genehmigen(String id) {
-    var vorschlag = persistencePort.getById(id);
-    vorschlag.pruefeVollstaendig();
+    var vorschlag = persistencePort.getByIdForUpdate(id);   // sperrt die Zeile
+    vorschlag.pruefeGenehmigbar();
     var ausgabeId = ausgabeServicePort.createAusgabe(vorschlag.toAusgabeBo());
     vorschlag.genehmigen(ausgabeId);
-    persistencePort.update(vorschlag);
+    persistencePort.updateAusgabeVorschlag(vorschlag);
     return ausgabeId;
 }
 ```
 
-**Wichtig:** Die Verbuchung läuft über `AusgabeServicePort.createAusgabe` und nicht direkt über die Persistenz. Nur so wird das `AusgabeCreatedEvent` ausgelöst, auf das `KostenEventConsumerAdapter` und `VergabungEventConsumerAdapter` im Modul `steuern` reagieren. Ausgabe und Statuswechsel laufen in derselben Transaktion.
+**Wichtig:** Die Verbuchung läuft über `AusgabeServicePort.createAusgabe` und nicht direkt über die Persistenz. Nur so wird das `AusgabeCreatedEvent` ausgelöst, auf das `KostenEventConsumerAdapter` und `VergabungEventConsumerAdapter` im Modul `steuern` reagieren. Ausgabe und Statuswechsel laufen in derselben Transaktion. Die Zeilensperre verhindert, dass ein Doppelklick auf «Genehmigen» zwei Ausgaben erzeugt.
 
 ## 4. Content-Hash und Duplikaterkennung
 
@@ -279,6 +279,8 @@ cashcontrol:
 | POST | `/api/v1/ausgabevorschlag/{id}/genehmigen` | Verbuchen, gibt Ausgabe-ID zurück |
 | POST | `/api/v1/ausgabevorschlag/{id}/ablehnen` | Ablehnen |
 | POST | `/api/v1/ausgabevorschlag/import` | Import manuell auslösen (gleicher In-Port wie der Scheduler), gibt das Import-Resultat zurück |
+
+Liste und Detail liefern zusätzlich `vollstaendig` und `moeglichesDuplikat` (Warnung aus Kapitel 4). Beide werden beim Lesen berechnet und nicht gespeichert.
 
 Fehlercodes: 404 bei unbekannter ID, 409 bei laufendem Import oder wenn der Vorschlag nicht mehr `OFFEN` ist, 422 beim Genehmigen eines unvollständigen Vorschlags.
 

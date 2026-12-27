@@ -59,4 +59,17 @@ public class AusgabeVorschlagEntity {
     private LocalDateTime bearbeitetAm;
 
     private String ausgabeId;
+
+    /** Herkunft (Freitexte, Datei, Hash, Importzeitpunkt) ändert sich nach dem Import nicht mehr. */
+    public void update(AusgabeVorschlagEntity source) {
+        this.status = source.status;
+        this.datum = source.datum;
+        this.betrag = source.betrag;
+        this.zahlender = source.zahlender;
+        this.empfaenger = source.empfaenger;
+        this.kategorie = source.kategorie;
+        this.text = source.text;
+        this.bearbeitetAm = source.bearbeitetAm;
+        this.ausgabeId = source.ausgabeId;
+    }
 }

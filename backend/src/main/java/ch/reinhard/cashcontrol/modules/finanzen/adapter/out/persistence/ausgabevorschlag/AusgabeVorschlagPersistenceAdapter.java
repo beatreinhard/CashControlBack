@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 
 import static ch.reinhard.cashcontrol.core.service.EnumMapper.convert;
 import static ch.reinhard.cashcontrol.modules.finanzen.adapter.out.persistence.ausgabevorschlag.AusgabeVorschlagPersistenceMapper.*;
@@ -21,10 +22,12 @@ public class AusgabeVorschlagPersistenceAdapter implements AusgabeVorschlagPersi
 
     @Override
     public AusgabeVorschlagBo getById(String id) {
-        var entity = repository
-                .findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Ausgabe-Vorschlag nicht gefunden mit ID=" + id));
-        return toAusgabeVorschlagBo(entity);
+        return toAusgabeVorschlagBo(repository.findById(id).orElseThrow(() -> nichtGefunden(id)));
+    }
+
+    @Override
+    public AusgabeVorschlagBo getByIdForUpdate(String id) {
+        return toAusgabeVorschlagBo(repository.findByIdForUpdate(id).orElseThrow(() -> nichtGefunden(id)));
     }
 
     @Override
@@ -43,5 +46,21 @@ public class AusgabeVorschlagPersistenceAdapter implements AusgabeVorschlagPersi
         var entity = toAusgabeVorschlag(source);
         entity.setId(IdGenerator.generateId());
         return repository.save(entity).getId();
+    }
+
+    @Override
+    public void updateAusgabeVorschlag(AusgabeVorschlagBo source) {
+        var entity = repository.findById(source.getId()).orElseThrow(() -> nichtGefunden(source.getId()));
+        entity.update(toAusgabeVorschlag(source));
+        repository.save(entity);
+    }
+
+    @Override
+    public Set<String> findMoeglicheDuplikate() {
+        return repository.findMoeglicheDuplikate();
+    }
+
+    private static EntityNotFoundException nichtGefunden(String id) {
+        return new EntityNotFoundException("Ausgabe-Vorschlag nicht gefunden mit ID=" + id);
     }
 }
