@@ -30,7 +30,7 @@ Verschiebe einen Beleg nach `verarbeitet`, sobald alle seine JSON-Dateien gespei
 - `datum`: Rechnungs- oder Kaufdatum als `"JJJJ-MM-TT"`. Nicht das Fälligkeitsdatum und nicht das heutige Datum.
 - `empfaenger`: Firma, Organisation oder Person, die das Geld erhält. Kurzer, üblicher Name ohne Adresse.
 - `kategorie`: genau einer der Codes unten, exakt so geschrieben.
-- `zahlender`: Vor- und Nachname der Person, auf die der Beleg ausgestellt ist, falls er auf dem Beleg steht.
+- `zahlender`: Nachname und Vorname der Person, auf die der Beleg ausgestellt ist, falls er auf dem Beleg steht.
 - `text`: kurze Beschreibung, wofür bezahlt wurde, bei Bedarf mit Zeitraum. Beispiel: `"Prämie Januar 2026"`. Keine Konto-, Karten- oder AHV-Nummern.
 - `betrag`: Totalbetrag in CHF inklusive MWST, als Zahl mit Dezimalpunkt, ohne Währung, Tausendertrennzeichen und Anführungszeichen. Beispiel: `1234.50`
 
@@ -69,7 +69,7 @@ Kommen mehrere Kategorien in Frage, lass `kategorie` weg und nenne sie mir in de
   "datum": "2026-10-26",
   "empfaenger": "SERAFE AG",
   "kategorie": "KOMMUNIKATION_MEDIEN",
-  "zahlender": "Hans Muster",
+  "zahlender": "Muster Hans",
   "text": "Radio- und Fernsehabgabe 2026",
   "betrag": 321.60
 }
