@@ -1,7 +1,9 @@
 package ch.reinhard.cashcontrol.modules.finanzen.application.service;
 
+import ch.reinhard.cashcontrol.modules.finanzen.application.domain.PersonBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.fileimport.ImportDokument;
 import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.persistence.AusgabeVorschlagPersistencePort;
+import ch.reinhard.cashcontrol.modules.finanzen.application.port.out.persistence.PersonPersistencePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 class ImportDokumentVerarbeiter {
 
     private final AusgabeVorschlagPersistencePort persistencePort;
+    private final PersonPersistencePort personPersistencePort;
 
     /**
      * @return {@code true}, wenn der Vorschlag neu gespeichert wurde, {@code false} bei einem Duplikat
@@ -29,9 +32,26 @@ class ImportDokumentVerarbeiter {
             log.info("Datei {} wurde bereits importiert (Hash {})", dokument.dateiname(), dokument.hash());
             return false;
         }
+        var vorschlag = dokument.vorschlag();
+        vorschlag.setZahlender(findePersonId(vorschlag.getZahlenderFreitext()));
         // Der Unique-Constraint auf content_hash verhindert Duplikate bei parallelen Läufen
-        var id = persistencePort.createAusgabeVorschlag(dokument.vorschlag());
+        var id = persistencePort.createAusgabeVorschlag(vorschlag);
         log.debug("Vorschlag {} aus Datei {} gespeichert", id, dokument.dateiname());
         return true;
+    }
+
+    /**
+     * @return ID der Person oder {@code null}, wenn keine oder mehrere Personen so heissen.
+     * Dann wählt der Benutzer die Person im UI.
+     */
+    private String findePersonId(String freitext) {
+        if (freitext == null || freitext.isBlank()) {
+            return null;
+        }
+        var treffer = personPersistencePort.getAllPerson().stream()
+                .filter(person -> person.heisst(freitext))
+                .map(PersonBo::getId)
+                .toList();
+        return treffer.size() == 1 ? treffer.getFirst() : null;
     }
 }

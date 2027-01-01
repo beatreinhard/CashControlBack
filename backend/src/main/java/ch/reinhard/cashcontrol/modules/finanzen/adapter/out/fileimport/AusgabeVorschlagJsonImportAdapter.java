@@ -139,7 +139,7 @@ public class AusgabeVorschlagJsonImportAdapter implements AusgabeVorschlagQuelle
                 .setEmpfaenger(dto.empfaenger())
                 .setKategorie(toKategorie(dto.kategorie()))
                 .setKategorieFreitext(dto.kategorie())
-                .setZahlenderFreitext(dto.zahlender()) // die Person wählt der Benutzer im UI
+                .setZahlenderFreitext(dto.zahlender()) // die Person dazu sucht der ImportDokumentVerarbeiter
                 .setText(dto.text())
                 .setBetrag(dto.betrag())
                 .setStatus(AusgabeVorschlagStatusBo.OFFEN)

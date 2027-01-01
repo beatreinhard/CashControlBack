@@ -107,7 +107,7 @@ Der vollständige Prompt für die Agenten steht in [PROMPT-ausgabe-vorschlag.md]
 - `datum`: Rechnungs- oder Belegdatum als `YYYY-MM-DD`.
 - `betrag`: Zahl mit Dezimalpunkt, ohne Währung und Tausendertrennzeichen.
 - `kategorie`: genau einer dieser Codes: `VERKEHR_AUTO_TRANSPORT`, `HAUSHALT`, `FERIEN`, `KOMMUNIKATION_MEDIEN`, `UNFALL_KRANKHEIT`, `PERSOENLICHE_AUSGABEN`, `SPAREN_VORSORGE`, `STEUERN`, `SPENDEN`, `KRANKENKASSE`, `BERUF`, `BANKGEBUEHREN`, `LIEGENSCHAFT_BETRIEB`, `DIVERSES`.
-- `zahlender`: Name der Person, falls er auf dem Beleg steht. Er dient nur als Hinweis im UI.
+- `zahlender`: Name der Person, falls er auf dem Beleg steht. Damit sucht der Import die Person, und das UI zeigt ihn als Hinweis.
 - `empfaenger` und `text`: höchstens 255 Zeichen.
 
 ### Domain-Objekt mit Regeln
@@ -137,7 +137,7 @@ Dateien werden nicht gelöscht, sondern verschoben. So ist jeder Import nachvoll
 ### Kategorie und Zahlender
 
 - **Kategorie:** Der Agent schlägt einen Code von `AusgabeKategorieBo` vor. Ein gültiger Code wird übernommen, unabhängig von Gross-/Kleinschreibung. Ein unbekannter Wert ist kein Fehler: Die Kategorie **bleibt leer**, die Datei landet nicht in `fehler/`.
-- **Zahlender:** Verbucht wird die ID einer Person, der Agent kennt aber höchstens den Namen. Das Feld **bleibt beim Import immer leer**, und der Benutzer wählt die Person im UI aus.
+- **Zahlender:** Verbucht wird die ID einer Person, der Agent kennt aber höchstens den Namen. Der Import sucht deshalb die Person mit diesem Vor- und Nachnamen (Reihenfolge, Gross-/Kleinschreibung, Umlaut-Schreibweise und Anrede sind egal) und erfasst ihre ID vor. Bei keinem oder mehreren Treffern **bleibt das Feld leer**, und der Benutzer wählt die Person im UI aus. Ähnliche Namen zählen nicht als Treffer.
 - Die gelieferten Werte bleiben in `kategorie_freitext` und `zahlender_freitext` erhalten. Das UI zeigt sie als Hinweis an.
 
 Alles, was fehlt oder falsch ist, wird im UI erfasst oder korrigiert.
@@ -296,7 +296,7 @@ Der manuelle Import ist praktisch zum Testen und für einen Button «Jetzt einle
 Ein neuer Bereich `domains/ausgabe-vorschlag/` nach dem bestehenden Muster:
 
 - `ausgabe-vorschlag-list`: Tabelle der offenen Vorschläge. Unvollständige Vorschläge und mögliche Duplikate sind markiert, pro Zeile gibt es «Genehmigen» und «Ablehnen». Optional: Mehrfachauswahl für Sammelfreigabe.
-- `ausgabe-vorschlag-edit`: Formular wie `ausgabe-edit`, mit den Buttons «Speichern» und «Speichern & genehmigen». Der Zahlende wird aus den Personen ausgewählt. Sind Kategorie oder Zahlender leer, zeigt das Formular den Wert aus der Datei als Hinweis beim Feld.
+- `ausgabe-vorschlag-edit`: Formular wie `ausgabe-edit`, mit den Buttons «Speichern» und «Speichern & genehmigen». Der Zahlende wird aus den Personen ausgewählt. Ist die Kategorie leer, zeigt das Formular den Wert aus der Datei als Hinweis beim Feld. Beim Zahlenden steht der Hinweis immer, damit sich die Zuordnung prüfen lässt.
 - Optional: Ein Badge in der Toolbar zeigt die Zahl der offenen Vorschläge.
 
 ## 9. Tests
@@ -308,6 +308,6 @@ Ein neuer Bereich `domains/ausgabe-vorschlag/` nach dem bestehenden Muster:
 ## 10. Entscheide
 
 1. **JSON-Format:** Eine Datei enthält genau einen Eintrag (ein JSON-Objekt).
-2. **Kategorie und Zahlender:** Die Agenten schlagen die Kategorie als Code vor. Der Zahlende wird im UI ausgewählt. Was fehlt oder nicht stimmt, wird im UI erfasst oder korrigiert. Eine Regeltabelle für die Zuordnung braucht es nicht.
+2. **Kategorie und Zahlender:** Die Agenten schlagen die Kategorie als Code vor. Der Zahlende wird beim Import über den Namen gesucht und sonst im UI ausgewählt. Was fehlt oder nicht stimmt, wird im UI erfasst oder korrigiert. Eine Regeltabelle für die Zuordnung braucht es nicht.
 3. **Abgelehnte Vorschläge:** Werden vorerst behalten, es gibt keine automatische Löschung.
 4. **Modulgrenze:** Der Import bleibt im Modul `finanzen`.

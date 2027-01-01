@@ -78,7 +78,7 @@
           </mat-select>
           @if (zahlenderError(); as error) {
             <mat-hint class="error">{{ error }}</mat-hint>
-          } @else if (!vorschlag()?.zahlender && vorschlag()?.zahlenderFreitext) {
+          } @else if (vorschlag()?.zahlenderFreitext) {
             <mat-hint>In der Datei: «{{ vorschlag()?.zahlenderFreitext }}»</mat-hint>
           }
         </mat-form-field>

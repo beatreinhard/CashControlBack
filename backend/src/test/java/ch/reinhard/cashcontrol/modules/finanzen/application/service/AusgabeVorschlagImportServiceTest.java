@@ -34,7 +34,7 @@ class AusgabeVorschlagImportServiceTest {
     @Test
     void fehlerBeimSpeichern_dateiBleibtLiegenUndAndereLaufenWeiter() {
         var quelle = new FakeQuelle(List.of(dokument("kaputt.json"), dokument("ok.json")));
-        var verarbeiter = new ImportDokumentVerarbeiter(null) {
+        var verarbeiter = new ImportDokumentVerarbeiter(null, null) {
             @Override
             public boolean verarbeite(ImportDokument dokument) {
                 if (dokument.dateiname().equals("kaputt.json")) {
@@ -54,7 +54,7 @@ class AusgabeVorschlagImportServiceTest {
     @Test
     void bereitsImportierteDatei_zaehltAlsUebersprungenUndWirdVerschoben() {
         var quelle = new FakeQuelle(List.of(dokument("a.json")));
-        var verarbeiter = new ImportDokumentVerarbeiter(null) {
+        var verarbeiter = new ImportDokumentVerarbeiter(null, null) {
             @Override
             public boolean verarbeite(ImportDokument dokument) {
                 return false;
@@ -110,7 +110,7 @@ class AusgabeVorschlagImportServiceTest {
 
     private static final class SpeichertImmer extends ImportDokumentVerarbeiter {
         SpeichertImmer() {
-            super(null);
+            super(null, null);
         }
 
         @Override

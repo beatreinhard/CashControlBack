@@ -99,6 +99,14 @@ describe('AusgabeVorschlagEditComponent', () => {
     expect(el(fixture).textContent).toContain('In der Datei: «Radio/TV»');
   });
 
+  it('wählt den beim Import gefundenen Zahlenden vor und zeigt den Wert aus der Datei', async () => {
+    await render({ ...vorschlag, zahlender: 'p1' });
+    await stabilize(fixture); // mat-select übernimmt die Auswahl erst nach dem Laden der Optionen
+
+    expect(el(fixture).querySelector('mat-select[formControlName="zahlender"]')!.textContent).toContain('Muster Hans');
+    expect(el(fixture).textContent).toContain('In der Datei: «Hans Muster»');
+  });
+
   it('speichert Korrekturen und schickt alle Felder mit', async () => {
     await render();
     setInputValue(fixture, 'empfaenger', ' Serafe ');

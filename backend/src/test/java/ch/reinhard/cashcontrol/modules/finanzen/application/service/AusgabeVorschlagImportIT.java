@@ -2,6 +2,7 @@ package ch.reinhard.cashcontrol.modules.finanzen.application.service;
 
 import ch.reinhard.cashcontrol.PostgreSQLContainerInitializer;
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeKategorieBo;
+import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeVorschlagBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.AusgabeVorschlagStatusBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.domain.ImportResultatBo;
 import ch.reinhard.cashcontrol.modules.finanzen.application.port.in.AusgabeVorschlagImportPort;
@@ -59,6 +60,7 @@ class AusgabeVorschlagImportIT {
     @AfterEach
     void aufraeumen() {
         jdbc.update("delete from cashcontrol.ausgabe_vorschlag");
+        jdbc.update("delete from cashcontrol.person where id like 'import-it-%'");
     }
 
     @Test
@@ -80,6 +82,36 @@ class AusgabeVorschlagImportIT {
         assertThat(vorschlag.isVollstaendig()).isTrue();
         assertThat(verzeichnis.resolve("serafe.json")).doesNotExist();
         assertThat(servicePort.getAll(AusgabeVorschlagStatusBo.GENEHMIGT)).isEmpty();
+    }
+
+    @Test
+    void zahlender_wirdBeiEindeutigemNamenVorerfasst() throws Exception {
+        personErfassen("import-it-1", "Importtest", "Jürg");
+        personErfassen("import-it-2", "Importtest", "Anna");
+
+        var vorschlag = importiereMitZahlender("Herr Juerg Importtest");
+
+        assertThat(vorschlag.getZahlender()).isEqualTo("import-it-1");
+        assertThat(vorschlag.getZahlenderFreitext()).isEqualTo("Herr Juerg Importtest");
+    }
+
+    @Test
+    void zahlender_bleibtBeiMehrerenTreffernLeer() throws Exception {
+        personErfassen("import-it-1", "Importtest", "Jürg");
+        personErfassen("import-it-2", "Importtest", "Jürg");
+
+        assertThat(importiereMitZahlender("Jürg Importtest").getZahlender()).isNull();
+    }
+
+    private void personErfassen(String id, String name, String vorname) {
+        jdbc.update("insert into cashcontrol.person (id, name, vorname, geburtsdatum) values (?, ?, ?, date '1980-01-01')",
+                id, name, vorname);
+    }
+
+    private AusgabeVorschlagBo importiereMitZahlender(String zahlender) throws Exception {
+        Files.writeString(verzeichnis.resolve("zahlender.json"), "{ \"zahlender\": \"" + zahlender + "\" }");
+        assertThat(importPort.importieren(Duration.ZERO)).isEqualTo(new ImportResultatBo(1, 0, 0));
+        return servicePort.getById(servicePort.getAll(AusgabeVorschlagStatusBo.OFFEN).getFirst().getId());
     }
 
     @Test
